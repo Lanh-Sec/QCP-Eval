@@ -1,0 +1,206 @@
+# Install QCP-Eval on a DigitalOcean droplet
+
+This guide takes you from no server to a working HTTPS site that negotiates post-quantum key exchange.
+
+**Use Ubuntu 26.04 LTS.** Its packages include OpenSSL 3.5, which added ML-KEM. Ubuntu 24.04 ships OpenSSL 3.0, which can't do this.
+
+You need:
+
+- a DigitalOcean account with your SSH public key added
+- a domain or subdomain whose DNS you control
+- admin access to this GitHub repository, to add a deploy key
+
+## 1. Create the droplet
+
+1. Create a droplet with **Ubuntu 26.04 (LTS) x64**, a Basic plan with 2 GB of RAM, and SSH key login.
+2. Create a Cloud Firewall, attach it to the droplet, and allow these inbound:
+
+   | Port | Source |
+   |---|---|
+   | 22 (SSH) | Your IP address only |
+   | 80 (HTTP) | Anywhere |
+   | 443 (HTTPS) | Anywhere |
+
+   Port 80 has to stay open, because Let's Encrypt uses it to issue and renew the certificate.
+3. Add a DNS **A record** for your domain that points to the droplet's IPv4 address. Add an AAAA record only if you enabled IPv6 on the droplet.
+
+Don't put a CDN, a proxying DNS service or an HTTPS load balancer in front of the droplet. It would end the visitor's TLS connection itself, and the app would describe the proxy's connection instead of the visitor's.
+
+## 2. Secure the server
+
+Log in as root:
+
+```bash
+ssh root@YOUR_DROPLET_IP
+```
+
+Update the system, create a `deploy` user and turn on the firewall:
+
+```bash
+apt update && apt upgrade -y
+adduser deploy
+usermod -aG sudo deploy
+rsync --archive --chown=deploy:deploy ~/.ssh /home/deploy
+ufw allow OpenSSH
+ufw allow 80/tcp
+ufw allow 443/tcp
+ufw enable
+```
+
+**Keep this session open.** In a second terminal, check that the new user works:
+
+```bash
+ssh deploy@YOUR_DROPLET_IP
+sudo whoami    # should print: root
+```
+
+Only once that works, turn off root and password logins, as `deploy`:
+
+```bash
+printf "PermitRootLogin no\nPasswordAuthentication no\n" | sudo tee /etc/ssh/sshd_config.d/00-hardening.conf
+sudo sshd -t && sudo systemctl restart ssh
+sudo sshd -T | grep -E "permitrootlogin|passwordauthentication"    # both should say "no"
+```
+
+If `/var/run/reboot-required` exists, run `sudo reboot` and log in again. Do the rest of this guide as `deploy`.
+
+## 3. Install nginx and Certbot
+
+```bash
+sudo apt install -y nginx certbot python3-certbot-nginx git curl
+openssl version
+openssl list -kem-algorithms | grep X25519MLKEM768
+```
+
+The version should be 3.5 or later, and the last command should print a line. If it prints nothing, stop and check that the droplet runs Ubuntu 26.04.
+
+## 4. Install Docker
+
+These commands follow [Docker's instructions for Ubuntu](https://docs.docker.com/engine/install/ubuntu/):
+
+```bash
+sudo apt install -y ca-certificates
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+sudo tee /etc/apt/sources.list.d/docker.sources <<EOF
+Types: deb
+URIs: https://download.docker.com/linux/ubuntu
+Suites: $(. /etc/os-release && echo "$VERSION_CODENAME")
+Components: stable
+Architectures: $(dpkg --print-architecture)
+Signed-By: /etc/apt/keyrings/docker.asc
+EOF
+sudo apt update
+sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo docker compose version
+```
+
+## 5. Get the code
+
+The repository is private, so give the droplet a read-only deploy key:
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519 -N "" -C "qcp-eval droplet"
+cat ~/.ssh/id_ed25519.pub
+```
+
+On GitHub, open the repository's **Settings → Deploy keys → Add deploy key**, paste the line that was printed, and leave **Allow write access** off. Then clone:
+
+```bash
+sudo install -d -o deploy -g deploy /opt/qcp-eval
+git clone git@github.com:Lanh-Sec/QCP-Eval.git /opt/qcp-eval
+cd /opt/qcp-eval
+```
+
+Git asks you to confirm GitHub's host key the first time. Compare it with [GitHub's published fingerprints](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints).
+
+## 6. Start the app
+
+```bash
+sudo docker compose up -d --build
+curl http://127.0.0.1:8000/healthz    # {"status":"ok"}
+```
+
+The app listens on `127.0.0.1` only. Leave it that way: ports that Docker publishes bypass ufw, and the app trusts the TLS details it receives because only nginx can reach it.
+
+## 7. Configure nginx and HTTPS
+
+Set your domain, then install the two config files:
+
+```bash
+DOMAIN=pqc.example.com    # change this
+
+cd /opt/qcp-eval
+sudo cp deploy/nginx/pqc.conf /etc/nginx/conf.d/pqc.conf
+sed "s/pqc\.example\.com/$DOMAIN/" deploy/nginx/qcp-eval.conf | sudo tee /etc/nginx/sites-available/qcp-eval
+sudo ln -s /etc/nginx/sites-available/qcp-eval /etc/nginx/sites-enabled/
+sudo rm /etc/nginx/sites-enabled/default
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+Request the certificate. Certbot adds HTTPS to the site config and redirects HTTP to it:
+
+```bash
+sudo certbot --nginx --redirect -d "$DOMAIN"
+sudo certbot renew --dry-run
+```
+
+## 8. Verify
+
+```bash
+deploy/check-tls.sh "$DOMAIN"
+```
+
+Expected output:
+
+```
+ok    Default client: X25519MLKEM768 (quantum-resistant)
+ok    Client that opens with X25519: X25519MLKEM768 (quantum-resistant)
+ok    Classical client, X25519: X25519 (classical)
+ok    Classical client, P-256: P-256 (classical)
+ok    TLS 1.2 client: X25519 (classical)
+ok    Classical client forging a header: X25519 (classical)
+```
+
+Then open `https://your-domain` in a current version of Chrome, Edge, Firefox or Safari. The page should say that your connection uses post-quantum key exchange.
+
+From another machine, check that the app can't be reached directly. This should fail to connect:
+
+```bash
+curl --max-time 5 http://YOUR_DROPLET_IP:8000/healthz
+```
+
+## Maintenance
+
+**Update the app**
+
+```bash
+cd /opt/qcp-eval
+git rev-parse --short HEAD    # note this in case you need to go back
+git pull
+sudo docker compose up -d --build
+```
+
+If `deploy/nginx/pqc.conf` changed, copy it into place again and reload nginx. Don't copy `qcp-eval.conf` over the installed version, because that would remove Certbot's HTTPS settings. Make those changes by hand.
+
+**Roll back:** `git checkout COMMIT`, then `sudo docker compose up -d --build`. Run `git checkout main` before the next update.
+
+**Security updates:** run `sudo apt update && sudo apt upgrade` regularly. The container has its own packages, so rebuild it about once a month:
+
+```bash
+sudo docker compose build --pull --no-cache && sudo docker compose up -d
+```
+
+**Backups:** this version stores no data, so there is nothing to back up yet. Backup and key-handling steps will be added along with accounts and stored keys.
+
+## Troubleshooting
+
+| Symptom | Check |
+|---|---|
+| 502 Bad Gateway | The app isn't running. See `sudo docker compose ps` and `sudo docker compose logs app`. |
+| Certbot can't validate the domain | The A record must point to the droplet, and port 80 must be open in both ufw and the Cloud Firewall. Remove any AAAA record if the droplet has no IPv6. |
+| `nginx -t` fails on `ssl_ecdh_curve` | nginx is using an OpenSSL older than 3.5. Check with `nginx -V`. |
+| Your browser shows a classical fallback, but `check-tls.sh` passes | The server is fine. The browser is out of date, or a company proxy is inspecting TLS. |
+| "Client that opens with X25519" fails | `/etc/nginx/conf.d/pqc.conf` is missing, or it has `:` where it should have `/`. |
+| The page says the key exchange couldn't be identified | The request didn't arrive over HTTPS through nginx, or nginx reported a group the app doesn't know. Look at `https://your-domain/api/connection`. |

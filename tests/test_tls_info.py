@@ -1,0 +1,30 @@
+import pytest
+
+from app.tls_info import describe
+
+
+@pytest.mark.parametrize("reported, name", [
+    ("X25519MLKEM768", "X25519MLKEM768"),
+    ("0x11ec", "X25519MLKEM768"),
+    ("0x11EB", "SecP256r1MLKEM768"),
+    ("SecP384r1MLKEM1024", "SecP384r1MLKEM1024"),
+    ("MLKEM1024", "MLKEM1024"),
+])
+def test_post_quantum_groups(reported, name):
+    conn = describe("TLSv1.3", "TLS_AES_256_GCM_SHA384", reported)
+    assert (conn.status, conn.group) == ("quantum-resistant", name)
+    assert "FIPS 203" in conn.standard
+
+
+@pytest.mark.parametrize("reported", ["X25519", "prime256v1", "secp384r1", "0x001d"])
+def test_classical_groups(reported):
+    assert describe("TLSv1.3", "TLS_AES_256_GCM_SHA384", reported).status == "classical"
+
+
+@pytest.mark.parametrize("reported", ["", None, "0x9999", "MLKEM", "X25519MLKEM768x"])
+def test_unrecognised_groups_make_no_claim(reported):
+    assert describe("TLSv1.3", "TLS_AES_256_GCM_SHA384", reported).status == "unknown"
+
+
+def test_no_tls_details_is_never_quantum_resistant():
+    assert describe(None, None, "X25519MLKEM768").status == "unknown"

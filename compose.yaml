@@ -1,0 +1,16 @@
+services:
+  app:
+    build: .
+    image: qcp-eval-app
+    restart: unless-stopped
+    ports:
+      # Keep the 127.0.0.1. Docker's published ports bypass ufw, and anyone who reaches
+      # the app without going through nginx could forge the X-TLS-* headers.
+      - "127.0.0.1:8000:8000"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
