@@ -1,8 +1,9 @@
 # Same Ubuntu release as the droplet, so the app and nginx share one OpenSSL series (3.5).
 FROM ubuntu:26.04
 
-RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates python3 python3-venv \
+# Retries ride out brief Ubuntu mirror problems, such as a sync in progress.
+RUN apt-get -o Acquire::Retries=5 update \
+ && apt-get -o Acquire::Retries=5 install -y --no-install-recommends ca-certificates python3 python3-venv \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /srv
