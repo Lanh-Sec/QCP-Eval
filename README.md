@@ -51,9 +51,17 @@ nginx ends the TLS connection and passes the negotiated protocol, cipher and key
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/pip install --require-hashes -r requirements-dev.txt
 .venv/bin/python -m pytest
 .venv/bin/uvicorn app.main:app --reload
+```
+
+To change dependencies, edit `requirements.in` or `requirements-dev.in`, then regenerate both lock files with hashes:
+
+```bash
+.venv/bin/pip install pip-tools
+.venv/bin/pip-compile --generate-hashes --strip-extras -o requirements.txt requirements.in
+.venv/bin/pip-compile --generate-hashes --strip-extras -o requirements-dev.txt requirements-dev.in
 ```
 
 Without nginx in front, the page says it couldn't identify the key exchange. To see the other states, send the headers yourself:

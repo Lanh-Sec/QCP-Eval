@@ -7,7 +7,7 @@ RUN apt-get update \
 
 WORKDIR /srv
 COPY requirements.txt .
-RUN python3 -m venv /opt/venv && /opt/venv/bin/pip install --no-cache-dir -r requirements.txt
+RUN python3 -m venv /opt/venv && /opt/venv/bin/pip install --no-cache-dir --require-hashes -r requirements.txt
 
 COPY app ./app
 RUN useradd --system --no-create-home --shell /usr/sbin/nologin app
