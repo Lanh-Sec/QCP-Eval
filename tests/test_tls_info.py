@@ -21,10 +21,17 @@ def test_classical_groups(reported):
     assert describe("TLSv1.3", "TLS_AES_256_GCM_SHA384", reported).status == "classical"
 
 
-@pytest.mark.parametrize("reported", ["", None, "0x9999", "MLKEM", "X25519MLKEM768x"])
+@pytest.mark.parametrize("reported", ["0x9999", "MLKEM", "X25519MLKEM768x"])
 def test_unrecognised_groups_make_no_claim(reported):
     assert describe("TLSv1.3", "TLS_AES_256_GCM_SHA384", reported).status == "unknown"
 
 
 def test_no_tls_details_is_never_quantum_resistant():
     assert describe(None, None, "X25519MLKEM768").status == "unknown"
+
+
+@pytest.mark.parametrize("reported", ["", None])
+def test_missing_group_says_so(reported):
+    conn = describe("TLSv1.2", "ECDHE-ECDSA-AES128-GCM-SHA256", reported)
+    assert conn.status == "unknown"
+    assert "didn't report" in conn.summary

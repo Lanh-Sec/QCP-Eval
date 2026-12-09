@@ -95,7 +95,14 @@ def describe(protocol: str | None, cipher: str | None, group: str | None) -> Con
             None,
         )
 
-    known = _GROUPS.get(group.lower()) if group else None
+    if group is None:
+        return Connection(
+            protocol, cipher, None, UNKNOWN,
+            "nginx didn't report a key exchange group for this connection, so the app makes no claim about it.",
+            None,
+        )
+
+    known = _GROUPS.get(group.lower())
     if known is None:
         return Connection(
             protocol, cipher, group, UNKNOWN,
