@@ -139,10 +139,10 @@ sudo rm /etc/nginx/sites-enabled/default
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-Request the certificate. Certbot adds HTTPS to the site config and redirects HTTP to it:
+Request the certificate. Certbot adds HTTPS to the site config, redirects HTTP to it, and adds an HSTS header so browsers keep using HTTPS for a year:
 
 ```bash
-sudo certbot --nginx --redirect -d "$DOMAIN"
+sudo certbot --nginx --redirect --hsts -d "$DOMAIN"
 sudo certbot renew --dry-run
 ```
 
