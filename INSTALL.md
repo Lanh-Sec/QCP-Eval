@@ -12,7 +12,7 @@ You need:
 
 ## 1. Create the droplet
 
-1. Create a droplet with **Ubuntu 26.04 (LTS) x64**, a Basic plan with 2 GB of RAM, and SSH key login.
+1. Create a droplet with **Ubuntu 26.04 (LTS) x64**, a Basic plan with 2 GB of RAM and 2 vCPUs, and SSH key login.
 2. Create a Cloud Firewall, attach it to the droplet, and allow these inbound:
 
    | Port | Source |
