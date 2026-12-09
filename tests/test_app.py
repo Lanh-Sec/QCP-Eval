@@ -49,3 +49,8 @@ def test_head_requests_are_answered():
         response = client.head(path)
         assert response.status_code == 200, path
         assert response.content == b"", path
+
+
+def test_page_shows_note_for_flagged_curve():
+    assert "inventory elliptic curves other than" in client.get("/", headers=tls("X25519")).text
+    assert "inventory elliptic curves other than" not in client.get("/", headers=tls("P-384")).text

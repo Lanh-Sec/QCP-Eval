@@ -28,6 +28,7 @@
           <code>{{ conn.group or "Not reported" }}</code>
           <span class="status {{ conn.status }}">{{ conn.status }}</span>
           {% if conn.standard %}<p>{{ conn.standard }}.</p>{% endif %}
+          {% if conn.note %}<p>{{ conn.note }}</p>{% endif %}
         </dd>
       </div>
       <div>
@@ -47,13 +48,13 @@
   {% if conn.status == "classical" %}
   <section aria-labelledby="why">
     <h2 id="why">Why this happens</h2>
-    <p>The server offers X25519MLKEM768, but your side didn't. The usual causes are an older browser, a command-line client built on an older TLS library, or a company proxy that inspects TLS and opens its own connection to this server.</p>
+    <p>The server offers hybrid post-quantum key exchange, but your side didn't. The usual causes are an older browser, a command-line client built on an older TLS library, or a company proxy that inspects TLS and opens its own connection to this server.</p>
   </section>
   {% endif %}
 
   <section aria-labelledby="ref">
     <h2 id="ref">What key exchange doesn't cover <span class="tag">Reference</span></h2>
-    <p>The server proves its identity with a certificate, and that signature is still classical. Mainstream browsers don't accept post-quantum certificates yet.</p>
+    <p>The server proves its identity with a certificate, and that signature is still classical. Chrome and Firefox now accept post-quantum certificates from private certificate authorities, but no public one issues them yet. Public sites are expected to get them in a new format, Merkle Tree Certificates, from early 2027.</p>
     <p>The two risks differ. Recorded traffic can be decrypted later, so key exchange is the urgent part. Forging a certificate only helps an attacker who already has a quantum computer when you connect.</p>
   </section>
 </main>

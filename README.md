@@ -34,7 +34,7 @@ nginx ends the TLS connection and passes the negotiated protocol, cipher and key
 
 ## Limits
 
-- The server certificate is still classical, because mainstream browsers don't accept post-quantum certificates yet.
+- The server certificate is still classical. Chrome and Firefox accept post-quantum certificates only from private certificate authorities, and public ones are expected from early 2027 as Merkle Tree Certificates. The guide issues it with a P-384 key, which Chrome and Let's Encrypt now recommend over P-256.
 - Using FIPS-approved algorithms doesn't make this a FIPS 140-3 validated system.
 
 ## Roadmap

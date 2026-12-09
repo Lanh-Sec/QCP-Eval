@@ -35,3 +35,12 @@ def test_missing_group_says_so(reported):
     conn = describe("TLSv1.2", "ECDHE-ECDSA-AES128-GCM-SHA256", reported)
     assert conn.status == "unknown"
     assert "didn't report" in conn.summary
+
+
+@pytest.mark.parametrize("reported, flagged", [
+    ("X25519", True), ("P-256", True), ("X448", True),
+    ("P-384", False), ("P-521", False), ("X25519MLKEM768", False),
+])
+def test_nsa_note_only_on_flagged_curves(reported, flagged):
+    conn = describe("TLSv1.3", "TLS_AES_256_GCM_SHA384", reported)
+    assert (conn.note is not None) == flagged

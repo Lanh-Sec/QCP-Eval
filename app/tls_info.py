@@ -18,6 +18,16 @@ class Group:
     status: str
     summary: str
     standard: str
+    note: str | None = None
+
+
+# Shown for classical curves outside CNSA 1.0, which allows only P-384 (and P-521 is
+# commonly accepted alongside it). Keep this in step with the published advisories.
+NSA_2026_NOTE = (
+    "In December 2026 the NSA told system owners to inventory elliptic curves other than "
+    "P-384 and P-521, after AI companies reported findings that affect some cryptography in "
+    "use. The findings haven't been published."
+)
 
 
 def _hybrid(name: str, classical: str, kem: str) -> Group:
@@ -38,13 +48,14 @@ def _pure(kem: str, name: str) -> Group:
     )
 
 
-def _classical(name: str) -> Group:
+def _classical(name: str, flagged: bool = True) -> Group:
     return Group(
         name,
         CLASSICAL,
         "Elliptic-curve key exchange. A large enough quantum computer could recover the "
         "session keys from recorded traffic.",
         "Being phased out under NIST IR 8547",
+        NSA_2026_NOTE if flagged else None,
     )
 
 
@@ -67,8 +78,8 @@ _register(_pure("ML-KEM-1024", "MLKEM1024"), "0x0202")
 _register(_classical("X25519"), "0x001d")
 _register(_classical("X448"), "0x001e")
 _register(_classical("P-256"), "prime256v1", "secp256r1", "0x0017")
-_register(_classical("P-384"), "secp384r1", "0x0018")
-_register(_classical("P-521"), "secp521r1", "0x0019")
+_register(_classical("P-384", flagged=False), "secp384r1", "0x0018")
+_register(_classical("P-521", flagged=False), "secp521r1", "0x0019")
 
 
 @dataclass(frozen=True)
@@ -79,6 +90,7 @@ class Connection:
     status: str
     summary: str
     standard: str | None
+    note: str | None = None
 
     def as_dict(self) -> dict[str, str | None]:
         return asdict(self)
@@ -110,4 +122,6 @@ def describe(protocol: str | None, cipher: str | None, group: str | None) -> Con
             None,
         )
 
-    return Connection(protocol, cipher, known.name, known.status, known.summary, known.standard)
+    return Connection(
+        protocol, cipher, known.name, known.status, known.summary, known.standard, known.note
+    )
