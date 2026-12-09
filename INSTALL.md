@@ -194,7 +194,16 @@ If `deploy/nginx/pqc.conf` changed, copy it into place again and reload nginx. D
 
 **Roll back:** `git checkout COMMIT`, then `sudo docker compose up -d --build`. Run `git checkout main` before the next update.
 
-**Security updates:** run `sudo apt update && sudo apt upgrade` regularly. The container has its own packages, so rebuild it about once a month:
+**Security updates:** Ubuntu installs security updates automatically each day. Check that this is on:
+
+```bash
+systemctl is-enabled unattended-upgrades    # should print: enabled
+cat /etc/apt/apt.conf.d/20auto-upgrades     # both values should be "1"
+```
+
+Some updates, such as a new kernel or OpenSSL, only take effect after a reboot. If `/var/run/reboot-required` exists, run `sudo reboot`. nginx and the app start again by themselves. Run `sudo apt update && sudo apt upgrade` now and then for non-security updates.
+
+The container has its own packages, so rebuild it about once a month:
 
 ```bash
 sudo docker compose build --pull --no-cache && sudo docker compose up -d
