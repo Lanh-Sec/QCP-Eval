@@ -30,12 +30,15 @@ check() {
     fi
 }
 
-check "Default client"                     X25519MLKEM768 quantum-resistant
-check "Client that opens with X25519"      X25519MLKEM768 quantum-resistant --curves '*X25519:X25519MLKEM768'
-check "Classical client, X25519"           X25519         classical         --curves X25519
-check "Classical client, P-256"            P-256          classical         --curves P-256
-# TLS 1.2 clients must also offer the curve of an ECDSA certificate, hence P-256.
-check "TLS 1.2 client"                     X25519         classical         --tls-max 1.2 --curves X25519:P-256
-check "Classical client forging a header"  X25519         classical         --curves X25519 -H 'X-TLS-Group: X25519MLKEM768'
+check "Default client"                     X25519MLKEM768     quantum-resistant
+check "Client that opens with X25519"      X25519MLKEM768     quantum-resistant --curves '*X25519:X25519MLKEM768'
+check "Client offering only P-384 hybrid"  SecP384r1MLKEM1024 quantum-resistant --curves SecP384r1MLKEM1024
+check "Classical client with P-384"        P-384              classical         --curves '*X25519:P-384'
+check "Classical client, X25519 only"      X25519             classical         --curves X25519
+check "Classical client, P-256 only"       P-256              classical         --curves P-256
+# TLS 1.2 clients must also offer the certificate's curve, P-384. In TLS 1.2 the client's
+# order decides, so this one gets X25519. The preference tiers apply to TLS 1.3 only.
+check "TLS 1.2 client"                     X25519             classical         --tls-max 1.2 --curves X25519:P-384
+check "Classical client forging a header"  X25519             classical         --curves X25519 -H 'X-TLS-Group: X25519MLKEM768'
 
 exit "$failed"
