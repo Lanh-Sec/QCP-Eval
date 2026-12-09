@@ -42,3 +42,10 @@ def test_response_headers():
     headers = client.get("/api/connection").headers
     assert headers["cache-control"] == "no-store"
     assert "default-src 'none'" in headers["content-security-policy"]
+
+
+def test_head_requests_are_answered():
+    for path in ("/", "/api/connection", "/healthz"):
+        response = client.head(path)
+        assert response.status_code == 200, path
+        assert response.content == b"", path

@@ -41,16 +41,16 @@ def connection_for(request: Request) -> Connection:
     )
 
 
-@app.get("/", response_class=HTMLResponse)
+@app.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
 def index(request: Request):
     return templates.TemplateResponse(request, "index.html", {"conn": connection_for(request)})
 
 
-@app.get("/api/connection")
+@app.api_route("/api/connection", methods=["GET", "HEAD"])
 def connection(request: Request):
     return JSONResponse(connection_for(request).as_dict())
 
 
-@app.get("/healthz")
+@app.api_route("/healthz", methods=["GET", "HEAD"])
 def healthz():
     return {"status": "ok"}
