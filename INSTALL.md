@@ -136,8 +136,12 @@ sudo cp deploy/nginx/pqc.conf /etc/nginx/conf.d/pqc.conf
 sed "s/pqc\.example\.com/$DOMAIN/" deploy/nginx/qcp-eval.conf | sudo tee /etc/nginx/sites-available/qcp-eval
 sudo ln -s /etc/nginx/sites-available/qcp-eval /etc/nginx/sites-enabled/
 sudo rm /etc/nginx/sites-enabled/default
+sudo sed -i 's/^\(\s*\)server_tokens build;.*/\1server_tokens off;/' /etc/nginx/nginx.conf
+grep server_tokens /etc/nginx/nginx.conf    # should show: server_tokens off;
 sudo nginx -t && sudo systemctl reload nginx
 ```
+
+The `sed` line takes up the advice in Ubuntu's own `nginx.conf` and stops nginx from showing its version number. If a later nginx update asks whether to keep your modified `nginx.conf`, keep it.
 
 Request the certificate. Certbot adds HTTPS to the site config, redirects HTTP to it, and adds an HSTS header so browsers keep using HTTPS for a year:
 
