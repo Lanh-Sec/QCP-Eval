@@ -146,9 +146,11 @@ The `sed` line takes up the advice in Ubuntu's own `nginx.conf` and stops nginx 
 Request the certificate. Certbot adds HTTPS to the site config, redirects HTTP to it, and adds an HSTS header so browsers keep using HTTPS for a year:
 
 ```bash
-sudo certbot --nginx --redirect --hsts -d "$DOMAIN"
+sudo certbot --nginx --redirect --hsts --key-type ecdsa --elliptic-curve secp384r1 -d "$DOMAIN"
 sudo certbot renew --dry-run
 ```
+
+The two key options give the certificate a P-384 key. Certbot still uses P-256 unless told otherwise, and in December 2026 Chrome urged site operators to move their keys off P-256. Let's Encrypt now recommends P-384. Renewals keep the P-384 setting.
 
 ## 8. Verify
 
@@ -161,8 +163,10 @@ Expected output:
 ```
 ok    Default client: X25519MLKEM768 (quantum-resistant)
 ok    Client that opens with X25519: X25519MLKEM768 (quantum-resistant)
-ok    Classical client, X25519: X25519 (classical)
-ok    Classical client, P-256: P-256 (classical)
+ok    Client offering only P-384 hybrid: SecP384r1MLKEM1024 (quantum-resistant)
+ok    Classical client with P-384: P-384 (classical)
+ok    Classical client, X25519 only: X25519 (classical)
+ok    Classical client, P-256 only: P-256 (classical)
 ok    TLS 1.2 client: X25519 (classical)
 ok    Classical client forging a header: X25519 (classical)
 ```
