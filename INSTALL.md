@@ -41,11 +41,22 @@ apt update && apt upgrade -y
 adduser deploy
 usermod -aG sudo deploy
 rsync --archive --chown=deploy:deploy ~/.ssh /home/deploy
+```
+
+Turn on the firewall, allowing SSH first so you don't lock yourself out. `ufw allow OpenSSH` opens port 22 only, so check which port SSH uses:
+
+```bash
+sshd -T | grep -i '^port'     # usually: port 22
 ufw allow OpenSSH
+# ufw allow PORT/tcp          # only if the port above isn't 22
 ufw allow 80/tcp
 ufw allow 443/tcp
+ufw show added                # the SSH rule must be listed
 ufw enable
+ufw status verbose
 ```
+
+If you lose access, DigitalOcean's web console (in the droplet's control panel) gets you in without SSH. From there, `ufw disable` turns the firewall off again.
 
 **Keep this session open.** In a second terminal, check that the new user works:
 
