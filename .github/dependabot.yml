@@ -1,4 +1,4 @@
-# Weekly update PRs for the Python lock files, the Ubuntu base image and the CI actions.
+# Weekly update PRs for the Python lock files, the Ubuntu base images and the CI actions.
 version: 2
 updates:
   - package-ecosystem: pip
@@ -6,7 +6,7 @@ updates:
     schedule:
       interval: weekly
   - package-ecosystem: docker
-    directory: "/"
+    directories: ["/", "/deploy/local"]
     schedule:
       interval: weekly
   - package-ecosystem: github-actions

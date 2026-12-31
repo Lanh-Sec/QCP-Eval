@@ -4,13 +4,26 @@ A web app that helps cybersecurity professionals understand post-quantum cryptog
 
 **Status: phase 1 of 7.** The site negotiates hybrid post-quantum TLS and tells each visitor what their connection used. There are no accounts yet, so the page is public to anyone who can reach the server.
 
-To deploy it, follow [INSTALL.md](INSTALL.md).
+## Run it
+
+| | [Locally on Ubuntu](docs/local-ubuntu.md) | [On DigitalOcean](docs/digitalocean.md) |
+|---|---|---|
+| Use it to | Try the app or work on it | Put it on the internet |
+| Address | `https://localhost:8443` | `https://your-domain` |
+| Ubuntu version | 24.04 or 26.04 | 26.04 |
+| nginx runs | In a container | On the droplet |
+| Certificate | Self-signed, so browsers show a warning | Let's Encrypt |
+| You also need | Docker | A DigitalOcean account and a domain |
+
+Both use the same app container, key exchange settings and TLS check.
 
 ## How it works
 
 ```
 Browser ── TLS 1.3, X25519MLKEM768 ──> nginx (OpenSSL 3.5) ── HTTP on 127.0.0.1 ──> FastAPI app in Docker
 ```
+
+This shows the droplet. Locally, nginx runs in Docker too and reaches the app over a private Docker network.
 
 nginx ends the TLS connection and passes the negotiated protocol, cipher and key exchange group to the app in `X-TLS-*` headers. It overwrites any copies the client sends. The app recognises a fixed list of groups and reports anything else as "unknown" rather than guessing.
 
@@ -19,8 +32,12 @@ nginx ends the TLS connection and passes the negotiated protocol, cipher and key
 | `app/tls_info.py` | Decides whether a key exchange group is quantum-resistant |
 | `app/main.py` | Web routes: `/`, `/api/connection`, `/healthz` |
 | `deploy/nginx/pqc.conf` | Key exchange preference order |
-| `deploy/nginx/qcp-eval.conf` | Site config, before Certbot adds HTTPS |
+| `deploy/nginx/qcp-eval-proxy.conf` | Passes the TLS details to the app |
+| `deploy/nginx/qcp-eval.conf` | Droplet site config, before Certbot adds HTTPS |
+| `deploy/local/` | Local nginx container, site config and certificate script |
 | `deploy/check-tls.sh` | Tests a running server with post-quantum and classical clients |
+| `compose.yaml` | Runs the app on the droplet |
+| `compose.local.yaml` | Runs the app and nginx on your computer |
 
 ## Algorithms
 
@@ -34,7 +51,7 @@ nginx ends the TLS connection and passes the negotiated protocol, cipher and key
 
 ## Limits
 
-- The server certificate is still classical. Chrome and Firefox accept post-quantum certificates only from private certificate authorities, and public ones are expected from early 2027 as Merkle Tree Certificates. The guide issues it with a P-384 key, which Chrome and Let's Encrypt now recommend over P-256.
+- The server certificate is still classical. Chrome and Firefox accept post-quantum certificates only from private certificate authorities, and public ones are expected from early 2027 as Merkle Tree Certificates. The DigitalOcean guide issues it with a P-384 key, which Chrome and Let's Encrypt now recommend over P-256.
 - Using FIPS-approved algorithms doesn't make this a FIPS 140-3 validated system.
 
 ## Roadmap
@@ -49,7 +66,10 @@ nginx ends the TLS connection and passes the negotiated protocol, cipher and key
 
 ## Development
 
+To run the tests, or the app on its own without Docker or HTTPS:
+
 ```bash
+sudo apt install -y python3-venv
 python3 -m venv .venv
 .venv/bin/pip install --require-hashes -r requirements-dev.txt
 .venv/bin/python -m pytest
@@ -64,7 +84,7 @@ To change dependencies, edit `requirements.in` or `requirements-dev.in`, then re
 .venv/bin/pip-compile --generate-hashes --strip-extras -o requirements-dev.txt requirements-dev.in
 ```
 
-Without nginx in front, the page says it couldn't identify the key exchange. To see the other states, send the headers yourself:
+Without nginx in front, the page says it couldn't identify the key exchange. To see your real connection, use the [local setup](docs/local-ubuntu.md). To see any other state, send the headers yourself:
 
 ```bash
 curl http://127.0.0.1:8000/api/connection \
