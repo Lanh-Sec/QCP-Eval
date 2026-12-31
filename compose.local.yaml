@@ -1,0 +1,42 @@
+# Runs QCP-Eval on your own computer at https://localhost:8443. See docs/local-ubuntu.md.
+#
+#   deploy/local/make-cert.sh
+#   sudo docker compose -f compose.local.yaml up -d --build --wait
+#
+# Keep this file name. Docker loads a file called compose.override.yaml by itself, so under
+# that name these settings would also apply on the droplet.
+name: qcp-eval-local
+
+services:
+  app:
+    extends:
+      file: compose.yaml
+      service: app
+    restart: "no"
+    # Not published here, so nginx is the only way in and the X-TLS-* headers can be trusted.
+    ports: !reset []
+
+  nginx:
+    build: deploy/local
+    image: qcp-eval-local-nginx
+    depends_on:
+      app:
+        condition: service_healthy
+        restart: true # nginx looks up the app's address only when it starts
+    ports:
+      # Keep the 127.0.0.1, so other machines on your network can't reach it.
+      - "127.0.0.1:8443:443"
+    volumes:
+      # The first two files are the ones the droplet uses.
+      - ./deploy/nginx/pqc.conf:/etc/nginx/conf.d/pqc.conf:ro
+      - ./deploy/nginx/qcp-eval-proxy.conf:/etc/nginx/snippets/qcp-eval-proxy.conf:ro
+      - ./deploy/local/nginx.conf:/etc/nginx/sites-enabled/qcp-eval:ro
+      - ./deploy/check-tls.sh:/usr/local/bin/check-tls:ro
+      - type: bind
+        source: ./deploy/local/certs
+        target: /etc/nginx/certs
+        read_only: true
+        bind:
+          create_host_path: false # stop with an error if make-cert.sh hasn't been run
+    security_opt:
+      - no-new-privileges:true
