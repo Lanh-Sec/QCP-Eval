@@ -1,4 +1,4 @@
-"""Describe a visitor's TLS connection from the values nginx reports.
+"""Describe a client's TLS connection from the values nginx reports.
 
 Only recognised key exchange groups are ever called quantum-resistant or
 classical. Anything else is reported as unknown, so a new or misspelled value

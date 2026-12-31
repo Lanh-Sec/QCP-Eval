@@ -1,6 +1,6 @@
-# Run QCP-Eval locally on Ubuntu
+# Install QCP-Eval locally on Ubuntu
 
-This guide runs the whole app on your own computer at `https://localhost:8443`, with the same nginx, OpenSSL and key exchange settings as the droplet. Only your computer can reach it. To put it on the internet, see [Run QCP-Eval on DigitalOcean](digitalocean.md).
+This guide installs the whole app on your own computer at `https://localhost:8443`, with the same nginx, OpenSSL and key exchange settings as the droplet. Only your computer can reach it. To evaluate from other devices or networks, see [Install QCP-Eval on DigitalOcean](digitalocean.md).
 
 You need:
 

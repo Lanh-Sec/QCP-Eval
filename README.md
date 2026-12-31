@@ -1,14 +1,21 @@
 # QCP-Eval
 
-A web app that helps cybersecurity professionals understand post-quantum cryptography by showing them the cryptography protecting their own session.
+A web app you install to evaluate post-quantum cryptography. Open it in your browser, and it shows the cryptography protecting your own connection and whether the key exchange is quantum-resistant. It's made for cybersecurity professionals.
 
-**Status: phase 1 of 7.** The site negotiates hybrid post-quantum TLS and tells each visitor what their connection used. There are no accounts yet, so the page is public to anyone who can reach the server.
+**Status: phase 1 of 7.** This version covers key exchange in TLS. It has no accounts yet, so anyone who can reach your copy can use it.
 
-## Run it
+## What you can evaluate now
+
+- **Your browser:** whether it negotiates post-quantum key exchange, and which algorithm and standard it uses.
+- **Your network:** whether a company proxy that inspects TLS quietly drops you back to classical key exchange. This needs the DigitalOcean setup, so that your traffic crosses that network.
+- **Other clients:** what a script, tool or older device negotiates. Point it at `/api/connection` for a JSON answer.
+
+## Install it
 
 | | [Locally on Ubuntu](docs/local-ubuntu.md) | [On DigitalOcean](docs/digitalocean.md) |
 |---|---|---|
-| Use it to | Try the app or work on it | Put it on the internet |
+| Best for | Evaluating on your own computer, or working on the code | Evaluating from other devices and networks, or with a team |
+| Who can reach it | Only your computer | Anyone, unless you limit it in the firewall |
 | Address | `https://localhost:8443` | `https://your-domain` |
 | Ubuntu version | 24.04 or 26.04 | 26.04 |
 | nginx runs | In a container | On the droplet |
@@ -33,9 +40,9 @@ nginx ends the TLS connection and passes the negotiated protocol, cipher and key
 | `app/main.py` | Web routes: `/`, `/api/connection`, `/healthz` |
 | `deploy/nginx/pqc.conf` | Key exchange preference order |
 | `deploy/nginx/qcp-eval-proxy.conf` | Passes the TLS details to the app |
-| `deploy/nginx/qcp-eval.conf` | Droplet site config, before Certbot adds HTTPS |
-| `deploy/local/` | Local nginx container, site config and certificate script |
-| `deploy/check-tls.sh` | Tests a running server with post-quantum and classical clients |
+| `deploy/nginx/qcp-eval.conf` | nginx config for the droplet, before Certbot adds HTTPS |
+| `deploy/local/` | Local nginx container, its config and the certificate script |
+| `deploy/check-tls.sh` | Tests a running copy with post-quantum and classical clients |
 | `compose.yaml` | Runs the app on the droplet |
 | `compose.local.yaml` | Runs the app and nginx on your computer |
 
@@ -56,13 +63,13 @@ nginx ends the TLS connection and passes the negotiated protocol, cipher and key
 
 ## Roadmap
 
-1. **Foundation:** post-quantum TLS, Docker, install guide (this version)
+1. **Foundation:** post-quantum TLS, Docker, install guides (this version)
 2. **Crypto layer:** ML-KEM, ML-DSA and SLH-DSA behind one policy file, checked against NIST test vectors
 3. **Login:** accounts, MFA, sessions and signed receipts, with PostgreSQL
 4. **Session panel:** the full post-login view of what protected the session
 5. **Learning areas:** algorithm lab, comparisons, encrypted notes, migration guide
 6. **Hardening:** key rotation, rate limits, dependency scanning, threat model
-7. **Install guide, final:** tested by someone new on a fresh droplet
+7. **Install guides, final:** tested by someone new on a fresh Ubuntu computer and a fresh droplet
 
 ## Development
 

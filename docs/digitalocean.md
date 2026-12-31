@@ -1,6 +1,6 @@
-# Run QCP-Eval on DigitalOcean
+# Install QCP-Eval on DigitalOcean
 
-This guide takes you from no server to a working HTTPS site that negotiates post-quantum key exchange. To try the app on your own computer first, see [Run QCP-Eval locally on Ubuntu](local-ubuntu.md).
+This guide installs your own copy of the app on a new droplet, so you can evaluate post-quantum key exchange from any device or network. To use it only on your own computer, see [Install QCP-Eval locally on Ubuntu](local-ubuntu.md).
 
 **Use Ubuntu 26.04 LTS.** Its packages include OpenSSL 3.5, which added ML-KEM. Ubuntu 24.04 ships OpenSSL 3.0, which can't do this.
 
@@ -18,12 +18,12 @@ You need:
    |---|---|
    | 22 (SSH) | Your IP address only |
    | 80 (HTTP) | Anywhere |
-   | 443 (HTTPS) | Anywhere |
+   | 443 (HTTPS) | The IP addresses you will evaluate from, or Anywhere |
 
-   Port 80 has to stay open, because Let's Encrypt uses it to issue and renew the certificate.
+   Port 80 has to stay open, because Let's Encrypt uses it to issue and renew the certificate. The app has no accounts yet, so if you open port 443 to Anywhere, anyone who finds the address can use your copy.
 3. Add a DNS **A record** for your domain that points to the droplet's IPv4 address. Add an AAAA record only if you enabled IPv6 on the droplet.
 
-Don't put a CDN, a proxying DNS service or an HTTPS load balancer in front of the droplet. It would end the visitor's TLS connection itself, and the app would describe the proxy's connection instead of the visitor's.
+Don't put a CDN, a proxying DNS service or an HTTPS load balancer in front of the droplet. It would end your browser's TLS connection itself, and the app would describe the proxy's connection instead of yours.
 
 ## 2. Secure the server
 
@@ -235,6 +235,7 @@ sudo docker compose build --pull --no-cache && sudo docker compose up -d
 
 | Symptom | Check |
 |---|---|
+| The page times out from one device but loads from another | If you limited port 443 to certain IP addresses, add that device's address in the Cloud Firewall. |
 | 502 Bad Gateway | The app isn't running. See `sudo docker compose ps` and `sudo docker compose logs app`. |
 | Certbot can't validate the domain | The A record must point to the droplet, and port 80 must be open in both ufw and the Cloud Firewall. Remove any AAAA record if the droplet has no IPv6. |
 | `nginx -t` fails on `ssl_ecdh_curve` | nginx is using an OpenSSL older than 3.5. Check with `nginx -V`. |
