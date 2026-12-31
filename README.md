@@ -2,7 +2,7 @@
 
 A web app you install to evaluate post-quantum cryptography. Open it in your browser, and it shows the cryptography protecting your own connection and whether the key exchange is quantum-resistant. It's made for cybersecurity professionals.
 
-**Status: phase 1 of 7.** This version covers key exchange in TLS. It has no accounts yet, so anyone who can reach your copy can use it.
+**Status: phase 1 of 7 in roadmap.** This version covers key exchange in TLS. It has no accounts yet, so anyone who can reach your copy can use it.
 
 ## What you can evaluate now
 
